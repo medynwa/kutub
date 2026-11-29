@@ -103,6 +103,10 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 #reader.proj .exitfs{display:block}
 .pgind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#0008;color:#fff;font-size:12px;padding:2px 10px;border-radius:12px;z-index:4;pointer-events:none}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;inset:0;padding:20px;color:#000;background:#fff;direction:rtl}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border:1px solid #444;padding:6px;font-size:13px;vertical-align:top}}
+.phase{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--pri2)}
+#printArea .pl{page-break-after:always;margin-bottom:24px}
+#printArea .pl p{margin:6px 0;font-size:14px}
+#printArea .gl{background:#b8f0b8;display:inline-block;padding:2px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printArea{display:none}
 @media print{#printArea{display:block}}
 </style>
@@ -227,26 +231,152 @@ function vProg(){
 /* ---------- PLANNER ---------- */
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 let editPlan=null;
+const PHN=['التقديم','تنمية التعلم','التطبيق'];
+function secOf(b,p){const S=(TOC.sections&&TOC.sections[b])||{};let r='';Object.keys(S).map(Number).sort((x,y)=>x-y).forEach(k=>{if(k<=p)r=S[k];});return r;}
+/* مسودة التحضير حسب المادة ونوع الدرس: تُملأ تلقائيًا ويمكن تعديلها */
+function draft(b,t,p){
+  const P=AD(p), ref='كتاب التلميذ، ص '+P, subj=BK[b].n;
+  let dom='',goal='',T1='',S1='',T2='',S2='',T3='',S3='',d=[5,20,5];
+  const sec=secOf(b,p);
+  if(b==='is'){
+    dom=sec;
+    let m=t.match(/سورة\s+(\S+)\s*\(\s*([0-9]+)\s*[–-]\s*([0-9]+)\s*\)/), m2=t.match(/سورة\s+(\S+)\s+الآية\s+([0-9]+)/);
+    if(m||m2){
+      const sr=(m||m2)[1], a1=AD((m||m2)[2]), a2=m?AD(m[3]):a1, rng=m?('من الآية '+a1+' إلى '+a2):('الآية '+a1);
+      goal='أن يكون التلميذ قادرا على حفظ واستظهار سورة '+sr+' '+rng;
+      T1='من يحفظ ما سبق من سورة '+sr+'؟ (مراجعة الآيات السابقة)';
+      S1='1 و2 و3 ... بعض التلاميذ يستظهرون ما حفظوه.';
+      T2='- كتابة الآيات ('+rng+') على السبورة واضحة ومشكلة.\n- قراءة الآيات قراءة مرتلة ومسموعة، ثم ترتيل كل آية منفردة.\nشرح الكلمات: ........\nالمعنى العام للآيات: (راجع المرجع صفحة '+P+')\nأسئلة الفهم: ما ...؟ من ...؟\nالتحفيظ:\nأمحو الآية الأولى؛ من يحفظ الآية؟\n+ يتوالى المحو التدريجي حتى يكتمل الحفظ.';
+      S2='- يستمع التلاميذ بخشوع وسكينة.\n- قراءة أحسن التلاميذ قراءة، ثم بعض التلاميذ يرتلون.\n- يجيبون عن أسئلة الفهم.\n- بعض التلاميذ يستظهر الآيات، ويتوالى حفظ التلاميذ للآيات.';
+      T3='من يستظهر الآيات؟'; S3='بعض التلاميذ يستظهرون.';
+    }else{
+      goal='أن يكون التلميذ قادرا على فهم درس «'+t+'» واستخلاص ما يتعلق به وتطبيقه في سلوكه';
+      T1='مراجعة الدرس السابق بأسئلة قصيرة، ثم تهيئة التلاميذ لدرس «'+t+'» بسؤال أو قصة قصيرة.';
+      S1='يجيبون عن الأسئلة ويتفاعلون مع التهيئة.';
+      T2='- عرض نص الدرس ('+ref+') وقراءته قراءة نموذجية.\n- شرح المفردات والمعاني الصعبة.\n- مناقشة الفكرة العامة بأسئلة موجهة.\n- استخلاص الحكم أو القيمة وكتابتها على السبورة.';
+      S2='- يستمعون ويقرؤون النص.\n- يجيبون عن الأسئلة ويشاركون في المناقشة.\n- يستخلصون الحكم مع المعلم.';
+      T3='أسئلة تقويمية وأمثلة تطبيقية من الواقع؛ ما الذي تعلمناه اليوم؟'; S3='يجيبون ويعطون أمثلة من حياتهم.';
+    }
+  }else if(b==='ar'){
+    const m=t.match(/^(النحو|التصريف|الإملاء)\s*:\s*(.+)$/);
+    if(m&&m[1]!=='الإملاء'){
+      dom=m[1]==='النحو'?'القواعد (النحو)':'التصريف';
+      goal='أن يكون التلميذ قادرا على التعرف على «'+m[2]+'» وتوظيفه في جمل سليمة';
+      T1='مراجعة قاعدة سابقة بتمرين قصير، ثم عرض جمل تمهّد للقاعدة الجديدة.';
+      S1='يجيبون عن التمرين ويلاحظون الجمل المعروضة.';
+      T2='- عرض الأمثلة من الكتاب ('+ref+') أو من السبورة.\n- ملاحظة الأمثلة واستخراج المشترك بينها بأسئلة موجهة.\n- صياغة القاعدة مع التلاميذ وكتابتها.\n- تدريب جماعي على أمثلة جديدة.';
+      S2='- يقرؤون الأمثلة ويلاحظون.\n- يستنتجون القاعدة ويصوغونها.\n- يحلّون التدريبات الأولى مع المعلم.';
+      T3='تمرين تطبيقي فردي من الكتاب ثم تصحيحه.'; S3='ينجزون التمرين ويصححون.';
+    }else if(m){
+      dom='الإملاء';
+      goal='أن يكتب التلميذ كلمات وجملا فيها «'+m[2]+'» كتابة صحيحة';
+      T1='مراجعة قاعدة إملائية سابقة بكلمات قصيرة.';
+      S1='يكتبون الكلمات على اللوحات أو الكراريس.';
+      T2='- عرض أمثلة تتضمن «'+m[2]+'» ('+ref+') وملاحظة الكلمات المطلوبة.\n- استنتاج القاعدة وكتابتها على السبورة.\n- أمثلة وتدريبات شفوية ثم كتابية.';
+      S2='- يلاحظون الكلمات ويستنتجون القاعدة.\n- يقدمون أمثلة جديدة.\n- ينجزون التدريبات.';
+      T3='إملاء جمل قصيرة (4 أو 5 جمل) ثم تصحيحها جماعيا.'; S3='يكتبون الإملاء ويصححون.';
+    }else if(/محفوظة/.test(t)){
+      dom='المحفوظات';
+      goal='أن يكون التلميذ قادرا على قراءة واستظهار «'+t.replace(/\s*\(محفوظة\)/,'')+'»';
+      T1='مراجعة محفوظة سابقة، ثم تهيئة بسؤال يمهّد للنص الجديد.';
+      S1='بعض التلاميذ يستظهرون المحفوظة السابقة.';
+      T2='- كتابة النص على السبورة ('+ref+') وقراءته قراءة معبّرة.\n- شرح المفردات والمعنى العام.\n- ترديد الأبيات/المقاطع جماعيا ثم فرديا.\n- المحو التدريجي حتى يكتمل الحفظ.';
+      S2='- يستمعون ثم يرددون.\n- يجيبون عن أسئلة الفهم.\n- يستظهرون تدريجيا.';
+      T3='من يستظهر النص؟'; S3='بعض التلاميذ يستظهرون.';
+    }else{
+      dom='القراءة';
+      goal='أن يكون التلميذ قادرا على قراءة نص «'+t+'» قراءة سليمة معبّرة وفهمه والإجابة عن أسئلته';
+      T1='مراجعة الدرس السابق، ثم تهيئة بسؤال أو صورة تمهّد لنص «'+t+'».';
+      S1='يجيبون ويتوقعون موضوع النص.';
+      T2='- قراءة النص قراءة نموذجية ('+ref+') والتلاميذ يتابعون.\n- شرح المفردات الجديدة.\n- أسئلة الفهم: ما الفكرة العامة؟ ما ...؟\n- قراءة التلاميذ فقرات النص فرديا ثم جماعيا.\n- استخلاص الفكرة الرئيسة للنص.';
+      S2='- يستمعون ويتابعون في الكتاب.\n- يشرحون المفردات من السياق.\n- يجيبون عن أسئلة الفهم.\n- يقرؤون النص قراءة سليمة معبّرة.';
+      T3='أسئلة تقويمية حول النص، وقراءة فردية أخيرة.'; S3='يجيبون ويقرؤون.';
+    }
+  }else if(b==='ma'){
+    dom=sec;
+    const integ=/^إدماج/.test(t);
+    goal=integ?'أن يكون التلميذ قادرا على توظيف مكتسباته السابقة في حل وضعيات إدماجية':'أن يكون التلميذ قادرا على إنجاز أنشطة «'+t+'» وحل تمارين تطبيقية عليها';
+    T1=integ?'مراجعة المفاهيم الأساسية المراد إدماجها بحساب ذهني.':'حساب ذهني أو تمرين تذكير بالمكتسبات السابقة المرتبطة بدرس «'+t+'».';
+    S1='يجيبون عن الحساب الذهني ويتذكرون المكتسبات.';
+    T2=integ?'- عرض وضعية إدماجية ('+ref+').\n- ترك الوقت للتلاميذ للبحث فرديا ثم في ثنائيات.\n- مناقشة الحلول وتصحيح الأخطاء.':'- طرح وضعية مشكلة تمهيدية ('+ref+').\n- ترك الوقت للتلاميذ للبحث فرديا ثم في ثنائيات.\n- مناقشة الحلول وتصحيح الأخطاء.\n- استخلاص القاعدة أو الطريقة وكتابتها على السبورة.';
+    S2='- يبحثون عن الحل فرديا ثم في ثنائيات.\n- يعرضون حلولهم ويناقشونها.\n- يستنتجون القاعدة مع المعلم.';
+    T3='تمارين تطبيقية من الكتاب ('+ref+') ومتابعة المتعثرين.'; S3='ينجزون التمارين فرديا ويصححون على السبورة.';
+  }else if(b==='sn'){
+    goal='أن يكون التلميذ قادرا على اكتشاف «'+t+'» وتوظيفه في حياته اليومية';
+    T1='تهيئة بسؤال أو صورة من الواقع حول «'+t+'» واستحضار المعارف السابقة.';
+    S1='يعبّرون عما يعرفونه عن الموضوع.';
+    T2='- عرض وضعية أو ملاحظة أو تجربة بسيطة ('+ref+').\n- توجيه التلاميذ للملاحظة وصياغة الفرضيات.\n- مناقشة النتائج بأسئلة موجهة.\n- استخلاص الخلاصة وكتابتها على السبورة.';
+    S2='- يلاحظون ويصفون.\n- يقترحون فرضيات.\n- يناقشون النتائج ويستخلصون مع المعلم.';
+    T3='أسئلة تقويمية وربط المعرفة بالحياة اليومية.'; S3='يجيبون ويعطون أمثلة من محيطهم.';
+  }else if(b==='geo'){
+    goal='أن يكون التلميذ قادرا على التعرف على «'+t+'» ووصفه وتحديد موقعه';
+    T1='مراجعة سريعة لدرس سابق، وتهيئة بسؤال أو خريطة تخص «'+t+'».';
+    S1='يجيبون عن الأسئلة ويلاحظون الخريطة.';
+    T2='- ملاحظة الخريطة أو الصورة ('+ref+') وقراءة عناصرها.\n- أسئلة موجهة لوصف «'+t+'» وتحديد موقعه.\n- استخلاص المعلومات الأساسية وكتابتها.';
+    S2='- يلاحظون ويصفون.\n- يحددون المواقع على الخريطة.\n- يستخلصون المعلومات مع المعلم.';
+    T3='تحديد أو وصف على الخريطة وأسئلة تقويمية.'; S3='يجيبون ويحددون على الخريطة.';
+  }else{
+    goal='أن يكون التلميذ قادرا على التعرف على «'+t+'» وإدراك دوره في الحياة المدنية';
+    T1='تهيئة بسؤال أو وضعية من الواقع حول «'+t+'».';
+    S1='يعبّرون عن تجاربهم ويتفاعلون مع الوضعية.';
+    T2='- عرض الوضعية أو النص ('+ref+') وقراءته.\n- مناقشته بأسئلة موجهة.\n- استخلاص القيمة أو الحق أو الواجب وكتابته على السبورة.';
+    S2='- يقرؤون ويناقشون.\n- يجيبون عن الأسئلة.\n- يستخلصون مع المعلم.';
+    T3='أسئلة تقويمية وأمثلة تطبيقية من حياتهم.'; S3='يجيبون ويعطون أمثلة.';
+  }
+  return {s:subj,dm:dom,rf:ref,cp:'',gl:goal,ph:[{t:T1,s:S1,d:d[0]},{t:T2,s:S2,d:d[1]},{t:T3,s:S3,d:d[2]}]};
+}
+function planHTML(x){
+  const nl=v=>esc(v||'').replace(/\n/g,'<br>');
+  if(!x.ph)return `<div class="pl"><p><b>المادة :</b> ${BK[x.b].n}</p><p><b>الموضوع :</b> ${esc(x.lt)} (ص ${AD(x.lp)})</p><p><b>التاريخ :</b> ${x.date}</p><table><tr><th>الأهداف / الكفايات</th><th>السير والملاحظات</th></tr><tr><td>${nl(x.g)}</td><td>${nl(x.n)}</td></tr></table></div>`;
+  return `<div class="pl"><p><b>المادة :</b> ${BK[x.b].n}</p><p><b>المجال :</b> ${esc(x.dm||'')}</p><p><b>الموضوع :</b> ${esc(x.lt)}</p><p><b>المرجع :</b> ${esc(x.rf||'')} &nbsp;&nbsp; <b>الكفاية :</b> ${esc(x.cp||'')}</p><p><b>التاريخ :</b> ${x.date}</p><p class="gl"><b>الهدف المميز :</b> ${esc(x.gl||'')}</p><p><u>سير الدرس</u></p><table><tr><th>مراحل</th><th>أنشطة المعلم</th><th>أنشطة التلاميذ</th><th>المدة</th></tr>${x.ph.map((r,i)=>`<tr><td>${PHN[i]}</td><td>${nl(r.t)}</td><td>${nl(r.s)}</td><td>${r.d?AD(r.d)+' دق':''}</td></tr>`).join('')}</table></div>`;
+}
+function printPlans(list){
+  $('#printArea').innerHTML=list.map(planHTML).join('');
+  window.print();
+}
 function vPlan(){
   $('#ttl').textContent='دفتر التحضير';
   const P=[...D.plan].sort((a,b)=>b.date.localeCompare(a.date));
+  const ph=(i)=>`<div class="phase"><b>${PHN[i]}</b><div class="row" style="margin-top:4px"><div style="width:90px"><label>المدة (دق)</label><input type="number" id="pd${i}" min="0"></div></div><label>أنشطة المعلم</label><textarea id="pt${i}"></textarea><label>أنشطة التلاميذ</label><textarea id="ps${i}"></textarea></div>`;
   $('#main').innerHTML=`
   <div class="card"><h3>${editPlan?'تعديل تحضير':'تحضير جديد'}</h3>
    <div class="row"><div style="flex:1;min-width:140px"><label>التاريخ</label><input type="date" id="pd"></div>
    <div style="flex:1;min-width:140px"><label>المادة</label><select id="pb">${BOOKS.map(b=>`<option value="${b.id}">${b.n}</option>`).join('')}</select></div></div>
    <label>الدرس</label><select id="pl"></select>
-   <label>الأهداف / الكفايات</label><textarea id="pg" placeholder="مثال: أن يقرأ التلميذ العدد 1126 ويكتبه بالحروف…"></textarea>
-   <label>سير الحصة / وسائل / ملاحظات</label><textarea id="pn"></textarea>
+   ${editPlan?'':'<small style="color:var(--mut)">عند اختيار الدرس تُملأ الخانات تلقائيًا بمسودة، وتستطيع تعديلها.</small>'}
+   <div class="row"><div style="flex:1;min-width:140px"><label>المجال</label><input type="text" id="pm"></div>
+   <div style="flex:1;min-width:140px"><label>الكفاية</label><input type="text" id="pc2" placeholder="مثال: الكفاية 1"></div></div>
+   <label>المرجع</label><input type="text" id="pr">
+   <label>الهدف المميز</label><textarea id="pg" style="min-height:56px"></textarea>
+   ${ph(0)}${ph(1)}${ph(2)}
    <div class="row" style="margin-top:10px"><button class="btn" id="ps">${editPlan?'حفظ التعديل':'إضافة'}</button>${editPlan?'<button class="btn sec" id="pc">إلغاء</button>':''}</div></div>
-  <div class="row sp" style="margin-bottom:8px"><b>السجل (${AD(P.length)})</b><div class="row"><button class="btn sm sec" id="pp">🖨️ طباعة</button></div></div>
-  ${P.map(x=>`<div class="card"><div class="row sp"><div><span class="chip" style="background:${BK[x.b].c}22;color:${BK[x.b].c}">${BK[x.b].n}</span> <small style="color:var(--mut)">${x.date}</small><div style="font-weight:700;margin-top:4px">${esc(x.lt)}</div></div><div class="row"><button class="btn sm sec" data-o="${x.id}">فتح الصفحة</button><button class="btn sm sec" data-e="${x.id}">✎</button><button class="btn sm bad" data-d="${x.id}">🗑</button></div></div>${x.g?`<div style="margin-top:6px"><small style="color:var(--mut)">الأهداف:</small> ${esc(x.g).replace(/\n/g,'<br>')}</div>`:''}${x.n?`<div style="margin-top:6px"><small style="color:var(--mut)">السير:</small> ${esc(x.n).replace(/\n/g,'<br>')}</div>`:''}</div>`).join('')||'<div class="card" style="color:var(--mut)">لا توجد تحضيرات بعد.</div>'}`;
+  <div class="row sp" style="margin-bottom:8px"><b>السجل (${AD(P.length)})</b><div class="row"><button class="btn sm sec" id="pp">🖨️ طباعة الكل</button></div></div>
+  ${P.map(x=>`<div class="card"><div class="row sp"><div><span class="chip" style="background:${BK[x.b].c}22;color:${BK[x.b].c}">${BK[x.b].n}</span> <small style="color:var(--mut)">${x.date}</small><div style="font-weight:700;margin-top:4px">${esc(x.lt)}</div></div><div class="row"><button class="btn sm sec" data-o="${x.id}">فتح الصفحة</button><button class="btn sm sec" data-r="${x.id}">🖨️</button><button class="btn sm sec" data-e="${x.id}">✎</button><button class="btn sm bad" data-d="${x.id}">🗑</button></div></div>${x.gl?`<div style="margin-top:6px"><small style="color:var(--mut)">الهدف المميز:</small> ${esc(x.gl)}</div>`:''}${x.g?`<div style="margin-top:6px"><small style="color:var(--mut)">الأهداف:</small> ${esc(x.g).replace(/\n/g,'<br>')}</div>`:''}${x.n?`<div style="margin-top:6px"><small style="color:var(--mut)">السير:</small> ${esc(x.n).replace(/\n/g,'<br>')}</div>`:''}</div>`).join('')||'<div class="card" style="color:var(--mut)">لا توجد تحضيرات بعد.</div>'}`;
+  const F=['pm','pc2','pr','pg','pt0','ps0','pd0','pt1','ps1','pd1','pt2','ps2','pd2'];
+  let dirty=false;
+  F.forEach(id=>{const e=$('#'+id);e.addEventListener('input',()=>{dirty=true;});});
+  const setF=(r)=>{
+    $('#pm').value=r.dm||'';$('#pc2').value=r.cp||'';$('#pr').value=r.rf||'';$('#pg').value=r.gl||'';
+    (r.ph||[]).forEach((q,i)=>{$('#pt'+i).value=q.t||'';$('#ps'+i).value=q.s||'';$('#pd'+i).value=q.d||'';});
+    dirty=false;
+  };
   const fillL=(sel)=>{const L=lessons($('#pb').value);$('#pl').innerHTML=L.map(l=>`<option value="${l.id}" data-p="${l.p}">${esc(l.t)} (ص ${AD(l.p)})</option>`).join('')||'<option value="">— لا توجد دروس —</option>';if(sel)$('#pl').value=sel;};
+  const auto=()=>{
+    const o=$('#pl').selectedOptions[0];if(!o||!o.value)return;
+    if(dirty&&!confirm('سيُستبدل ما كتبته بمسودة الدرس الجديد. متابعة؟'))return;
+    setF(draft($('#pb').value,o.textContent.replace(/ \(ص .*\)$/,''),+o.dataset.p));
+  };
   $('#pd').value=editPlan?editPlan.date:today();
-  if(editPlan){$('#pb').value=editPlan.b;fillL(editPlan.l);$('#pg').value=editPlan.g;$('#pn').value=editPlan.n;}else fillL();
-  $('#pb').onchange=()=>fillL();
+  if(editPlan){
+    $('#pb').value=editPlan.b;fillL(editPlan.l);
+    if(editPlan.ph)setF({dm:editPlan.dm,cp:editPlan.cp,rf:editPlan.rf,gl:editPlan.gl,ph:editPlan.ph});
+    else{const r=draft(editPlan.b,editPlan.lt,editPlan.lp);r.gl=editPlan.g||r.gl;if(editPlan.n)r.ph[1].t=editPlan.n;setF(r);}
+  }else{fillL();auto();}
+  $('#pb').onchange=()=>{fillL();auto();};
+  $('#pl').onchange=auto;
   $('#ps').onclick=()=>{
     const o=$('#pl').selectedOptions[0];if(!o||!o.value){toast('اختر درسًا');return;}
-    const rec={id:editPlan?editPlan.id:'p'+Date.now(),date:$('#pd').value||today(),b:$('#pb').value,l:o.value,lp:+o.dataset.p,lt:o.textContent.replace(/ \(ص .*\)$/,''),g:$('#pg').value,n:$('#pn').value};
+    const rec={id:editPlan?editPlan.id:'p'+Date.now(),date:$('#pd').value||today(),b:$('#pb').value,l:o.value,lp:+o.dataset.p,lt:o.textContent.replace(/ \(ص .*\)$/,''),dm:$('#pm').value,cp:$('#pc2').value,rf:$('#pr').value,gl:$('#pg').value,ph:[0,1,2].map(i=>({t:$('#pt'+i).value,s:$('#ps'+i).value,d:+$('#pd'+i).value||0}))};
     if(editPlan)D.plan=D.plan.map(x=>x.id==rec.id?rec:x);else D.plan.push(rec);
     editPlan=null;save();toast('تم الحفظ ✓');render();
   };
@@ -254,10 +384,8 @@ function vPlan(){
   $('#main').querySelectorAll('[data-e]').forEach(e=>e.onclick=()=>{editPlan=D.plan.find(x=>x.id==e.dataset.e);render();$('#main').scrollTop=0;});
   $('#main').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{if(confirm('حذف هذا التحضير؟')){D.plan=D.plan.filter(x=>x.id!=e.dataset.d);save();render();}});
   $('#main').querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{const x=D.plan.find(y=>y.id==e.dataset.o);openBook(x.b,x.lp);});
-  $('#pp').onclick=()=>{
-    $('#printArea').innerHTML=`<h2 style="text-align:center">دفتر التحضير – السنة الرابعة</h2><table><tr><th>التاريخ</th><th>المادة</th><th>الدرس (الصفحة)</th><th>الأهداف</th><th>السير والملاحظات</th></tr>${[...D.plan].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<tr><td>${x.date}</td><td>${BK[x.b].n}</td><td>${esc(x.lt)} (ص ${x.lp})</td><td>${esc(x.g).replace(/\n/g,'<br>')}</td><td>${esc(x.n).replace(/\n/g,'<br>')}</td></tr>`).join('')}</table>`;
-    window.print();
-  };
+  $('#main').querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{printPlans([D.plan.find(y=>y.id==e.dataset.r)]);});
+  $('#pp').onclick=()=>{if(!D.plan.length){toast('لا توجد تحضيرات');return;}printPlans([...D.plan].sort((a,b)=>a.date.localeCompare(b.date)));};
 }
 /* ---------- TOOLS ---------- */
 let tl='timer',tmr={t:0,run:false,iv:null,sw:0,swrun:false,swiv:null,swt0:0};
@@ -492,7 +620,7 @@ $('#rMore').onclick=()=>{
   <div class="li"><div class="g">اختصارات: ← → للتنقل، + − للتكبير، نقر مزدوج لتكبير موضع، سحب الإصبع لتقليب الصفحة</div></div>`);
   $('#mClr').onclick=()=>{delete D.ink[pageKey(R.p)];save();R.sheets.forEach(redraw);closeDrawer();};
   $('#mUn').onclick=()=>{undo();closeDrawer();};
-  $('#mPl').onclick=()=>{const l=lessonAt(R.b,R.p);editPlan=null;closeReader();view='plan';render();if(l){const sel=$('#pb');sel.value=R.b;sel.onchange();$('#pl').value=l.id;}};
+  $('#mPl').onclick=()=>{const l=lessonAt(R.b,R.p);editPlan=null;closeReader();view='plan';render();if(l){const sel=$('#pb');sel.value=R.b;sel.onchange();$('#pl').value=l.id;$('#pl').onchange();}};
   $('#mPr').onclick=()=>{closeDrawer();const w=R.sheets.filter(s=>s.p).map(s=>`<img src="pages/${R.b}/${s.p}.webp" style="max-width:${R.n==2?'49':'100'}%;max-height:95vh">`).join('');$('#printArea').innerHTML='<div style="text-align:center;direction:rtl">'+w+'</div>';setTimeout(()=>window.print(),100);};
 };
 /* ink */
