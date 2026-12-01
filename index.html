@@ -107,6 +107,20 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 #printArea .pl{page-break-after:always;margin-bottom:24px}
 #printArea .pl p{margin:6px 0;font-size:14px}
 #printArea .gl{background:#b8f0b8;display:inline-block;padding:2px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.xl{display:block;padding:4px 0;font-size:14px}
+.xl input{margin-left:8px}
+.exi{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.exi textarea{min-height:64px}
+.exi table{width:100%;border-collapse:collapse;margin-top:6px}
+.exi td,.exi th{border:1px solid var(--line);padding:6px;font-size:13px}
+.ops{display:flex;flex-wrap:wrap;gap:6px 18px;direction:ltr;justify-content:flex-end;margin:6px 0}
+.shp{display:inline-block;text-align:center;margin:6px 10px;font-size:13px}
+.shp svg{width:90px;height:72px;fill:none;stroke:currentColor;stroke-width:2}
+#printArea .exh{text-align:center;font-size:13px;line-height:1.7}
+#printArea .exp h2{text-align:center;margin:8px 0}
+#printArea .exp h3{margin:6px 0;text-decoration:underline}
+#printArea .exq{margin-bottom:8px}
+#printArea .ank{color:#064;margin:2px 14px;font-size:13px}
 #printArea{display:none}
 @media print{#printArea{display:block}}
 </style>
@@ -406,10 +420,10 @@ function beep(n=3){try{const a=new (window.AudioContext||window.webkitAudioConte
 const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 function vTools(){
   $('#ttl').textContent='أدوات القسم';
-  const T=[['timer','⏳ مؤقّت'],['sw','⏱ ساعة إيقاف'],['pick','🎲 اختيار تلميذ'],['grp','👥 مجموعات'],['score','🏆 نقاط الفرق']];
+  const T=[['timer','⏳ مؤقّت'],['sw','⏱ ساعة إيقاف'],['pick','🎲 اختيار تلميذ'],['grp','👥 مجموعات'],['score','🏆 نقاط الفرق'],['exam','📄 امتحانات']];
   $('#main').innerHTML=`<div class="tabs">${T.map(([k,t])=>`<button data-t="${k}" class="${tl==k?'on':''}">${t}</button>`).join('')}</div><div id="tb"></div>`;
   $('#main').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tl=b.dataset.t;vTools();});
-  ({timer:tTimer,sw:tSw,pick:tPick,grp:tGrp,score:tScore})[tl]();
+  ({timer:tTimer,sw:tSw,pick:tPick,grp:tGrp,score:tScore,exam:tExam})[tl]();
 }
 function tTimer(){
   $('#tb').innerHTML=`<div class="card"><div class="big" id="tv">${fmt(tmr.t)}</div>
@@ -466,6 +480,226 @@ function tScore(){
   $('#ta').onclick=()=>{D.teams.push({n:'الفريق '+AD(D.teams.length+1),s:0});rr();};
   $('#tz').onclick=()=>{D.teams.forEach(t=>t.s=0);rr();};
 }
+/* ---------- EXAMS ---------- */
+const exR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const exPick=a=>a[exR(0,a.length-1)];
+const exShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=exR(0,i);const t=a[i];a[i]=a[j];a[j]=t;}return a;};
+const exTake=(a,n)=>exShuf(a).slice(0,n);
+const exNl=v=>esc(v==null?'':v).replace(/\n/g,'<br>');
+const exD=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const exYear=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;return m>=9?y+'-'+(y+1):(y-1)+'-'+y;};
+function numAr(n){
+  const O=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
+  const T=['عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const Z=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const H=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  const b100=x=>{if(x<10)return O[x];if(x<20)return T[x-10];const u=x%10,t=Math.floor(x/10);return u?O[u]+' و'+Z[t]:Z[t];};
+  const b1000=x=>{const h=Math.floor(x/100),r=x%100,p=[];if(h)p.push(H[h]);if(r)p.push(b100(r));return p.join(' و');};
+  const th=Math.floor(n/1000),r=n%1000,p=[];
+  if(th)p.push(th===1?'ألف':th===2?'ألفان':O[th]+' آلاف');
+  if(r)p.push(b1000(r));
+  return p.join(' و');
+}
+const decomp=n=>{const s=String(n),a=[];for(let i=0;i<s.length;i++){const d=+s[i];if(d)a.push(d*Math.pow(10,s.length-1-i));}return a;};
+/* بنوك الكلمات */
+const JAM=[['محارب','محاربون'],['صديق','أصدقاء'],['زورق','زوارق'],['حقل','حقول'],['فلاح','فلاحون'],['كتاب','كتب'],['قلم','أقلام'],['طفل','أطفال'],['مدرسة','مدارس'],['شجرة','أشجار'],['بحر','بحار'],['نهر','أنهار'],['جبل','جبال'],['بيت','بيوت'],['باب','أبواب'],['ولد','أولاد'],['طائر','طيور'],['سفينة','سفن'],['مدينة','مدن'],['قرية','قرى'],['ثوب','ثياب'],['رجل','رجال'],['جمل','جمال'],['شاعر','شعراء'],['تاجر','تجار'],['معلم','معلمون'],['مهندس','مهندسون'],['دفتر','دفاتر'],['ورقة','أوراق'],['ساعة','ساعات'],['نجمة','نجوم'],['سيارة','سيارات'],['طبيب','أطباء'],['مسافر','مسافرون']];
+const ANT=[['الرحمة','القسوة'],['الصدق','الكذب'],['كريم','بخيل'],['حياة','موت'],['عدل','ظلم'],['غني','فقير'],['قوي','ضعيف'],['كبير','صغير'],['طويل','قصير'],['سريع','بطيء'],['نهار','ليل'],['فرح','حزن'],['جميل','قبيح'],['قريب','بعيد'],['سهل','صعب'],['نشيط','كسول'],['شجاع','جبان'],['نظيف','قذر'],['ذكي','غبي'],['أبيض','أسود'],['صباح','مساء'],['حار','بارد'],['جديد','قديم'],['ممتلئ','فارغ'],['حلو','مر'],['أمام','خلف'],['فوق','تحت'],['داخل','خارج']];
+const SYN=[['يصغي','يستمع'],['منزل','بيت'],['شجاع','باسل'],['فرح','سرور'],['كبير','ضخم'],['أسد','ليث'],['سيف','حسام'],['فرس','حصان'],['جميل','حسن'],['غاضب','ساخط'],['مرتاح','هانئ'],['يعود','يرجع'],['يبدأ','يشرع'],['يتكلم','يتحدث'],['يسرع','يهرول'],['طريق','سبيل'],['ثري','غني'],['عمل','شغل'],['صديق','خليل'],['هدية','عطية'],['ضياء','نور'],['حقل','مزرعة'],['ينهض','يقوم'],['يجلس','يقعد']];
+const FEM=[['عامل','عاملة'],['كاتب','كاتبة'],['مهندس','مهندسة'],['معلم','معلمة'],['طالب','طالبة'],['تلميذ','تلميذة'],['طبيب','طبيبة'],['مزارع','مزارعة'],['فلاح','فلاحة'],['ملك','ملكة'],['صديق','صديقة'],['أخ','أخت'],['ولد','بنت'],['رجل','امرأة'],['أب','أم'],['جد','جدة'],['عم','عمة'],['خال','خالة'],['ابن','ابنة'],['قارئ','قارئة'],['ممرض','ممرضة'],['سائق','سائقة']];
+const IRB=[['كتب','التلميذ','الدرس'],['قرأ','الولد','القصة'],['فتح','الحارس','الباب'],['زرع','الفلاح','الشجرة'],['نال','الوالد','الجائزة'],['حمل','العامل','الحقيبة'],['شرب','الطفل','الماء'],['حفظ','التلميذ','السورة'],['فهم','الطالب','الدرس'],['أرسل','الأب','الرسالة'],['رسم','التلميذ','الدراجة'],['أكل','الطفل','التمر'],['فتح','المعلم','الكتاب'],['كتب','المعلم','الرسالة']];
+const VERBS=['درس','كتب','فهم','حفظ','لعب','سمع','شرب','فتح','ركب','جلس','سكن','رسم','حمل','زرع'];
+const DEM=[['...... طالب مجتهد.','هذا'],['...... طالبة مجتهدة.','هذه'],['...... مزارعتان ماهرتان.','هاتان'],['...... عاملان ماهران.','هذان'],['...... عمال مجتهدون.','هؤلاء'],['...... معلمات فاضلات.','هؤلاء'],['...... بنت مؤدبة.','هذه'],['...... ولد نشيط.','هذا'],['...... تلميذتان نشيطتان.','هاتان'],['...... فلاحون ماهرون.','هؤلاء']];
+const GOODS=[['دفترا','الدفتر الواحد','الدفاتر'],['كتابا','الكتاب الواحد','الكتب'],['قلما','القلم الواحد','الأقلام'],['كراسة','الكراسة الواحدة','الكراريس'],['حقيبة','الحقيبة الواحدة','الحقائب'],['لعبة','اللعبة الواحدة','الألعاب']];
+const SHAPES={'مربع':'<rect x="25" y="10" width="50" height="50"/>','مستطيل':'<rect x="10" y="20" width="80" height="40"/>','مثلث':'<polygon points="50,8 10,68 90,68"/>','معين':'<polygon points="50,5 85,40 50,75 15,40"/>','متوازي الأضلاع':'<polygon points="25,15 95,15 75,65 5,65"/>','مثلث قائم الزاوية':'<polygon points="15,10 15,65 85,65"/>'};
+const DRAWQ=['ارسم مثلثا مختلف الأضلاع.','ارسم مثلثا متساوي الأضلاع طول ضلعه 4 سم.','ارسم مثلثا متساوي الساقين.','ارسم مثلثا قائم الزاوية.','ارسم مربعا طول ضلعه 4 سم.','ارسم مستطيلا طوله 6 سم وعرضه 3 سم.','ارسم متوازي أضلاع.','ارسم معينا.'];
+const FACTS=[['كم قياس زوايا المثلث المتساوي الأضلاع؟','60° لكل زاوية'],['كم عدد رؤوس المثلث؟','3 رؤوس'],['كم عدد زوايا المربع؟ وما قياس كل منها؟','4 زوايا، كل منها 90° (قائمة)'],['كم عدد أضلاع المستطيل؟','4 أضلاع'],['ما قياس الزاوية القائمة؟','90°'],['كم ضلعا متساويا في المثلث المتساوي الأضلاع؟','3 أضلاع متساوية']];
+const LU=['كم','هكم','دكم','م','دسم','سم','مم'];
+const CONV=[['كم','م',1000],['هكم','م',100],['دكم','م',10],['م','دسم',10],['م','سم',100],['دسم','سم',10],['كغ','غ',1000],['هكغ','غ',100],['دكغ','غ',10],['كغ','هكغ',10],['هكغ','دكغ',10],['ل','ملل',1000],['دسل','ملل',100],['سل','ملل',10],['ل','دسل',10],['دسل','سل',10]];
+const DRAWOBJ=['دراجة','شجرة','سيارة','طائرة','سفينة','سمكة','حقيبة مدرسية','نخلة','خيمة','مدرسة'];
+const STEM={
+ is:['ما المقصود بـ «N»؟','اذكر ما تعلمته في درس «N».','ما الحكم أو الدليل الوارد في درس «N»؟','كيف نطبّق درس «N» في حياتنا؟','اذكر أهم ما ورد في درس «N».'],
+ geo:['عرّف «N».','ما أهم ما تعلمته عن «N»؟','اذكر أنواع أو أمثلة «N».','أين نجد «N»؟'],
+ sn:['عرّف «N».','اذكر مثالين على «N».','ما فائدة «N» في حياتنا؟','ما أهم ما تعلمته عن «N»؟'],
+ ic:['ما المقصود بـ «N»؟','ما فوائد «N»؟','كيف نطبّق «N» في حياتنا؟','اذكر ما تعلمته عن «N».']
+};
+const exIsHead=(b,l)=>Object.values((TOC.sections&&TOC.sections[b])||{}).includes(l.t);
+function lessonItems(b,sel,marks){
+  const L=exShuf((sel[b]||[]).filter(l=>!exIsHead(b,l)&&!/^(إدماج|وضعية|تقويم)/.test(l.t)));
+  return marks.map((m,i)=>{
+    const l=L.length?L[i%L.length]:null,st=STEM[b][i%STEM[b].length];
+    return {q:l?st.replace(/N/g,bare(l.t)):'............................................ ؟',m,k:l?'(راجع درس «'+bare(l.t)+'» ص '+l.p+')':'—'};
+  });
+}
+/* ----- التربية الإسلامية ----- */
+function genIS(sel){
+  const L=(sel.is||[]).filter(l=>!exIsHead('is',l));
+  const qs=L.filter(l=>kindOf('is',l.t)==='quran'), rest=L.filter(l=>kindOf('is',l.t)!=='quran');
+  let oral='احفظ من سورة ........ من الآية ... إلى الآية ... .';
+  if(qs.length){const q=parseQ(exPick(qs).t);oral=exD('احفظ سورة '+q.sr+' '+q.r+'.');}
+  const hd=rest.filter(l=>secOf('is',l.p)==='الحديث والأخلاق'), hl=hd.length?exPick(hd):null;
+  let pool=rest.filter(l=>!hl||l.id!==hl.id); if(!pool.length)pool=rest;
+  const items=[{q:'أكمل الحديث الشريف الذي درسناه'+(hl?' في درس «'+hl.t+'»':'')+':\n«....................................................»',m:5,k:hl?'(راجع درس «'+hl.t+'» ص '+hl.p+')':'—'}].concat(lessonItems('is',{is:pool},[3,4,3,3,2]));
+  return {parts:[{h:'الشفهي (10ن)',items:[{q:oral,m:10,k:'التقييم: سلامة الحفظ وجودة الأداء.'}]},{h:'الكتابي (20ن)',items}]};
+}
+/* ----- اللغة العربية ----- */
+function genAR(sel,style){
+  const reads=(sel.ar||[]).filter(l=>kindOf('ar',l.t)==='read'), rl=reads.length?exPick(reads):null;
+  const qs=exTake(['ما موضوع النص؟','من هم أبطال النص؟','ما الفكرة الرئيسة للنص؟','ماذا فهمت من النص؟','ما العبرة التي استخلصتها من النص؟','أين تدور أحداث النص؟','ما أهم ما ورد في النص؟'],3);
+  const jam=exTake(JAM,3), ant=exTake(ANT,3), irb=exPick(IRB), vb=exPick(VERBS);
+  const w=[];
+  w.push({q:'أعطِ جموع الكلمات التالية:\n'+jam.map(x=>x[0]).join(' – '),m:3,k:jam.map(x=>x[0]+' ← '+x[1]).join('\n')});
+  w.push({q:'أعطِ أضداد الكلمات التالية:\n'+ant.map(x=>x[0]).join(' – '),m:3,k:ant.map(x=>x[0]+' ← '+x[1]).join('\n')});
+  if(style==='B'){const sy=exTake(SYN,3);w.push({q:'أعطِ مرادفات الكلمات التالية:\n'+sy.map(x=>x[0]).join(' – '),m:3,k:sy.map(x=>x[0]+' ← '+x[1]).join('\n')});}
+  else{const fm=exTake(FEM,3);w.push({q:'أعطِ مؤنث الكلمات التالية:\n'+fm.map(x=>x[0]).join(' – '),m:3,k:fm.map(x=>x[0]+' ← '+x[1]).join('\n')});}
+  w.push({q:'أعرب ما يلي:\n«'+irb.join(' ')+'»',m:6,k:'«'+irb[0]+'»: فعل ماض مبني على الفتح\n«'+irb[1]+'»: فاعل مرفوع وعلامة رفعه الضمة الظاهرة\n«'+irb[2]+'»: مفعول به منصوب وعلامة نصبه الفتحة الظاهرة'});
+  if(style==='B'){
+    const used=new Set(),dm=[];exShuf(DEM).forEach(x=>{if(dm.length<3&&!used.has(x[1])){used.add(x[1]);dm.push(x);}});
+    w.push({q:'اجعل كل كلمة في مكانها المناسب: '+exShuf(dm.map(x=>x[1])).join('، ')+'\n'+dm.map(x=>'- '+x[0]).join('\n'),m:3,k:dm.map(x=>x[0].replace('......',x[1])).join('\n')});
+    w.push({q:'صرّف فعل «'+vb+'» في الماضي والمضارع مع جميع الضمائر وفي الأمر.',m:12,k:'التصريف الكامل لفعل «'+vb+'»: 13 صيغة في الماضي و13 في المضارع وصيغ الأمر الخمس.'});
+  }else w.push({q:'صرّف فعل «'+vb+'» في الماضي والمضارع مع جميع الضمائر.',m:15,k:'التصريف الكامل لفعل «'+vb+'»: 13 صيغة في الماضي و13 في المضارع.'});
+  return {parts:[
+    {h:'الشفهي: القراءة (14ن)',items:[{q:'قراءة نص '+(rl?'«'+rl.t+'»':'........')+' — الصفحة '+(rl?rl.p:'....')+' من كتاب التلميذ.',m:14,k:'التقييم: سلامة النطق، الطلاقة، التعبير.'}]},
+    {h:'الشفهي: الأسئلة (6ن)',items:qs.map(q=>({q,m:2,k:rl?'(راجع نص «'+rl.t+'» ص '+rl.p+')':'—'}))},
+    {h:'الكتابي (30ن)',items:w}]};
+}
+/* ----- الرياضيات ----- */
+function mOps(){
+  const a=[],k=[];const push=(t,v)=>{a.push(t);k.push(t+' '+v);};
+  for(let i=0;i<2;i++){const x=exR(100,600),y=exR(100,600);push(x+' + '+y+' =',x+y);}
+  for(let i=0;i<2;i++){const x=exR(41,99),y=exR(20,x-1);push(x+' − '+y+' =',x-y);}
+  for(let i=0;i<2;i++){const d=exR(2,5),q=exR(12,49);push((d*q)+' ÷ '+d+' =',q);}
+  for(let i=0;i<2;i++){const x=exR(11,60),y=exR(11,60);push(x+' × '+y+' =',x*y);}
+  return {q:'أنجز العمليات التالية:',m:8,html:'<div class="ops">'+a.map(t=>'<span dir="ltr">'+t+'</span>').join('')+'</div>',k:k.join('\n')};
+}
+function mOrder(asc){
+  const base=exR(1,8)*1000,s=new Set();while(s.size<4)s.add(base+exR(0,199));
+  const arr=[...s],sorted=arr.slice().sort((x,y)=>asc?x-y:y-x);
+  return {q:(asc?'رتّب الأعداد التالية ترتيبا تصاعديا:':'رتّب الأعداد التالية ترتيبا تنازليا:')+'\n'+arr.join(' – '),m:4,k:sorted.join(asc?' < ':' > ')};
+}
+function mTable(){
+  const n1=exR(1100,9899),n2=exR(1100,5999),sh=exShuf(decomp(n2));
+  const html='<table><tr><th>تفكيك وجمع الوحدات</th><th>العدد بالأحرف</th><th>العدد بالأرقام</th></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>'+n1+'</td></tr><tr><td dir="ltr">'+sh.join(' + ')+'</td><td>&nbsp;</td><td>&nbsp;</td></tr></table>';
+  return {q:'أكمل كتابة الأعداد في الجدول بالأرقام والحروف وفكّك العدد تفكيكا جمعيا:',m:4,html,k:'السطر 1: '+decomp(n1).join(' + ')+' ← '+numAr(n1)+'\nالسطر 2: '+n2+' ← '+numAr(n2)};
+}
+function mShapes(){
+  const names=exTake(Object.keys(SHAPES),4);
+  const html='<div>'+names.map((n,i)=>'<span class="shp"><svg viewBox="0 0 100 80">'+SHAPES[n]+'</svg><br>الشكل '+(i+1)+'</span>').join('')+'</div>';
+  return {q:'سمِّ الأشكال التالية:',m:10,html,k:names.map((n,i)=>'الشكل '+(i+1)+': '+n).join('\n')};
+}
+function mLen(){
+  const idxs=exTake([2,3,4,5],3);
+  const vals=idxs.map(i=>{const dg=exR(2,Math.min(3,i+1));return {n:dg===2?exR(10,99):exR(100,999),u:LU[i],i};});
+  const key=vals.map(v=>{const s=String(v.n);return v.n+v.u+' ← '+s.split('').map((c,j)=>c+' في خانة '+LU[v.i-(s.length-1-j)]).join('، ');}).join('\n');
+  return {q:'انقل جدول وحدات قياس الطول واكتب عليه الأطوال التالية:\n'+vals.map(v=>v.n+v.u).join(' – '),m:6,k:key};
+}
+function mConv(){
+  const rows=exTake(CONV,4).map(([big,small,f])=>{
+    if(exR(0,1)){const a=exR(2,f>=1000?20:60);return {t:a+big+' = ..... '+small,k:a+big+' = '+(a*f)+' '+small};}
+    const a=exR(2,f>=1000?9:30);return {t:(a*f)+small+' = ..... '+big,k:(a*f)+small+' = '+a+' '+big};
+  });
+  return {q:'املأ الفراغات التالية:\n'+rows.map(r=>r.t).join('\n'),m:4,k:rows.map(r=>r.k).join('\n')};
+}
+function mProblem(){
+  const g=exPick(GOODS),n=exR(11,30),s=exR(5,30)*10,total=n*s,profit=exR(2,Math.min(20,Math.floor(total/50)-1))*50,cost=total-profit;
+  return {q:'اشترى تاجر '+n+' '+g[0]+' بـ '+cost+' أوقية، ثم باع '+g[1]+' بـ '+s+' أوقية.\n- ما ثمن بيع '+g[2]+'؟\n- كم ربح التاجر؟',m:9,k:'ثمن البيع = '+n+' × '+s+' = '+total+' أوقية\nالربح = '+total+' − '+cost+' = '+profit+' أوقية'};
+}
+function mPerim(){
+  if(exR(0,1)){const L=exR(12,40),W=exR(5,L-2);return {q:'قطعة أرضية مستطيلة الشكل طولها '+L+'م وعرضها '+W+'م، احسب محيطها.',m:6,k:'2 × ('+L+' + '+W+') = '+2*(L+W)+' م'};}
+  const c=exR(6,40);return {q:'قطعة أرضية مربعة الشكل طول ضلعها '+c+'م، احسب محيطها.',m:6,k:'4 × '+c+' = '+4*c+' م'};
+}
+function genMA(sel,style){
+  if(style==='B'){
+    const n=exR(120,990),dc=decomp(n),f=exPick(FACTS);
+    return {parts:[
+      {h:'الحساب (20ن)',items:[mOps(),{q:'فكّك العدد التالي بصيغة الجمع والضرب:\n'+n+' = ......',m:3,k:n+' = '+dc.join(' + ')+' = '+dc.map(d=>'('+(d/Math.pow(10,String(d).length-1))+' × '+Math.pow(10,String(d).length-1)+')').join(' + ')},mProblem()]},
+      {h:'الهندسة (10ن)',items:[{q:exPick(DRAWQ),m:8,k:'رسم صحيح ومنظم بالأدوات (المسطرة، الكوس...).'},{q:f[0],m:2,k:f[1]}]},
+      {h:'القياس (10ن)',items:[mPerim(),mConv()]}]};
+  }
+  return {parts:[{h:'',items:[mOps(),mOrder(true),mOrder(false),mTable(),mShapes(),mLen(),mConv()]}]};
+}
+function genLS(b,sel,marks){return {parts:[{h:'',items:lessonItems(b,sel,marks)}]};}
+function genDR(){
+  return {parts:[{h:'',items:[{q:'الوضعية:\nشاركت مدرستك في مسابقة وكنت من ضمن المتسابقين فطلب منك معلمك أن ترسم له '+exPick(DRAWOBJ)+'.\nالتعليمة:\nأنجز ما طلب منك معلمك.',m:10,k:'التقييم: دقة الرسم، النظافة، التلوين.'}]}]};
+}
+const XT={t1:'امتحان الفصل الأول',t2:'امتحان الفصل الثاني',t3:'امتحان الفصل الثالث',test:'اختبار'};
+const XSUB=[['is','التربية الإسلامية','30د'],['ar','اللغة العربية','50د'],['ma','الرياضيات','40ن'],['geo','الجغرافيا','10د'],['ic','التربية المدنية','10د'],['sn','العلوم الطبيعية','10د'],['dr','الرسم والأعمال اليدوية','10ن']];
+function exGen(c,sel,style){
+  const G={is:()=>genIS(sel),ar:()=>genAR(sel,style),ma:()=>genMA(sel,style),geo:()=>genLS('geo',sel,[3,2,2,3]),ic:()=>genLS('ic',sel,[2,3,3,2]),sn:()=>genLS('sn',sel,[2,3,3,2]),dr:()=>genDR()};
+  return G[c]();
+}
+function exSel(ls){const set=new Set(ls),sel={};BOOKS.forEach(b=>{sel[b.id]=lessons(b.id).filter(l=>set.has(b.id+':'+l.id));});return sel;}
+function exHdr(){D.set.exh=D.set.exh||{reg:'أدرار',insp:'أطار',sch:'شوم',cls:'الرابع',yr:exYear()};return D.set.exh;}
+function exDefault(type,from,to){
+  const done=[];
+  BOOKS.forEach(b=>lessons(b.id).forEach(l=>{if(stOf(b.id,l.id)==2)done.push({k:b.id+':'+l.id,d:(D.st[b.id+':'+l.id]||{}).d||''});}));
+  const cover=ts=>new Set((D.exams||[]).filter(e=>ts.includes(e.type)).reduce((a,e)=>a.concat(e.ls||[]),[]));
+  const ex=type==='t1'?new Set():type==='t2'?cover(['t1']):type==='t3'?cover(['t1','t2']):cover(['t1','t2','t3']);
+  return done.filter(x=>(from||to)?((!from||x.d>=from)&&(!to||x.d<=to)):!ex.has(x.k)).map(x=>x.k);
+}
+function exPrint(ex,key){
+  const h=ex.hdr;
+  const head='<div class="exh">الجمهورية الإسلامية الموريتانية &nbsp;&nbsp; شرف – إخاء – عدل<br>وزارة التهذيب الوطني وإصلاح التعليم<br>الإدارة الجهوية للتهذيب الوطني بولاية '+esc(h.reg)+' &nbsp;&nbsp; السنة الدراسية: '+esc(h.yr)+'<br>مفتشية مقاطعة '+esc(h.insp)+' &nbsp;&nbsp; مدرسة: '+esc(h.sch)+'<br>القسم: '+esc(h.cls)+'</div><h2>'+esc(ex.title)+(key?' — ورقة التصحيح':'')+'</h2>';
+  $('#printArea').innerHTML=XSUB.filter(s=>ex.subj[s[0]]).map(([c,n,t])=>{
+    const S=ex.subj[c];
+    return '<div class="pl exp">'+head+'<h3>مادة '+n+' ('+t+')</h3>'+S.parts.map(p=>(p.h?'<p><b>'+esc(p.h)+'</b></p>':'')+p.items.map((it,i)=>'<div class="exq"><p><b>'+(i+1)+'-</b> '+exNl(it.q)+' <b>('+it.m+'ن)</b></p>'+(key?'<p class="ank">الجواب: '+exNl(it.k||'—')+'</p>':(it.html||''))+'</div>').join('')).join('')+'</div>';
+  }).join('');
+  window.print();
+}
+let XS={type:'t1',title:XT.t1,style:'A',from:'',to:'',sel:null,inc:{is:1,ar:1,ma:1,geo:1,ic:1,sn:1,dr:1}};
+let EX=null;
+function exBuild(){
+  const sel=exSel([...XS.sel]),subj={};
+  XSUB.forEach(([c])=>{if(XS.inc[c])subj[c]=exGen(c,sel,XS.style);});
+  return {id:'x'+Date.now(),type:XS.type,title:XS.title,date:today(),style:XS.style,hdr:Object.assign({},exHdr()),ls:[...XS.sel],subj};
+}
+function renderOut(){
+  const o=$('#xo');if(!o)return;
+  if(!EX){o.innerHTML='';return;}
+  o.innerHTML=`<div class="card"><h3>${esc(EX.title)}</h3><div class="row"><button class="btn" id="xp">🖨️ طباعة الامتحان</button><button class="btn sec" id="xkk">🔑 ورقة التصحيح</button><button class="btn sec" id="xsv">💾 حفظ في السجل</button></div><small style="color:var(--mut)">يمكنك تعديل أي سؤال قبل الطباعة. الطباعة تتيح أيضًا «حفظ كـ PDF».</small></div>`+
+  XSUB.filter(s=>EX.subj[s[0]]).map(([c,n,t])=>{const S=EX.subj[c];return `<div class="card"><div class="row sp"><b>${n} (${t})</b><button class="btn sm sec" data-rg="${c}">🔄 إعادة توليد</button></div>${S.parts.map((p,pi)=>(p.h?`<div style="margin-top:8px;color:var(--mut)"><b>${esc(p.h)}</b></div>`:'')+p.items.map((it,ii)=>`<div class="exi"><small>(${it.m}ن)</small><textarea data-c="${c}" data-p="${pi}" data-i="${ii}">${esc(it.q)}</textarea>${it.html||''}</div>`).join('')).join('')}</div>`;}).join('');
+  o.querySelectorAll('textarea').forEach(e=>e.oninput=()=>{EX.subj[e.dataset.c].parts[+e.dataset.p].items[+e.dataset.i].q=e.value;});
+  o.querySelectorAll('[data-rg]').forEach(e=>e.onclick=()=>{EX.subj[e.dataset.rg]=exGen(e.dataset.rg,exSel(EX.ls),EX.style);renderOut();});
+  $('#xp').onclick=()=>exPrint(EX,false);
+  $('#xkk').onclick=()=>exPrint(EX,true);
+  $('#xsv').onclick=()=>{D.exams=D.exams||[];const i=D.exams.findIndex(x=>x.id===EX.id);if(i>=0)D.exams[i]=EX;else D.exams.push(EX);save();toast('تم الحفظ ✓');tExam();};
+}
+function tExam(){
+  try{
+  const H=exHdr();
+  const taught={};BOOKS.forEach(b=>{taught[b.id]=lessons(b.id).filter(l=>stOf(b.id,l.id)==2);});
+  if(!XS.sel)XS.sel=new Set(exDefault(XS.type,XS.from,XS.to));
+  const hist=[...(D.exams||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  const HF=[['reg','الولاية'],['insp','المفتشية'],['sch','المدرسة'],['cls','القسم'],['yr','السنة الدراسية']];
+  $('#tb').innerHTML=`<div class="card"><h3>📄 مولّد الامتحانات</h3>
+   <label>النوع</label><select id="xt">${Object.entries(XT).map(([k,v])=>`<option value="${k}" ${XS.type==k?'selected':''}>${v}</option>`).join('')}</select>
+   <label>عنوان الورقة</label><input type="text" id="xti" value="${esc(XS.title)}">
+   <label>النمط</label><select id="xs"><option value="A" ${XS.style=='A'?'selected':''}>مثل امتحان الفصل الأول</option><option value="B" ${XS.style=='B'?'selected':''}>مثل امتحان الفصل الأخير</option></select>
+   <label>المواد</label><div>${XSUB.map(([c,n])=>`<label class="xl" style="display:inline-block;margin-left:10px"><input type="checkbox" class="xin" data-c="${c}" ${XS.inc[c]?'checked':''}> ${n}</label>`).join('')}</div>
+   <details style="margin-top:8px"><summary>بيانات الترويسة</summary>${HF.map(([k,t])=>`<label>${t}</label><input type="text" class="xh" data-k="${k}" value="${esc(H[k]||'')}">`).join('')}</details>
+   <details style="margin-top:8px"><summary>تحديد الدروس بالتواريخ (اختياري)</summary><div class="row"><div style="flex:1"><label>من</label><input type="date" id="xf" value="${XS.from}"></div><div style="flex:1"><label>إلى</label><input type="date" id="xe" value="${XS.to}"></div></div><small style="color:var(--mut)">تُحدَّد الدروس المنجزة في هذه المدة. وإن تركتهما فارغين فالدروس المنجزة غير المشمولة بامتحان محفوظ سابق.</small></details>
+   <b style="display:block;margin-top:12px">الدروس المقدَّمة (تُبنى عليها الأسئلة)</b>
+   ${XSUB.filter(s=>s[0]!=='dr').map(([b,n])=>{const L=taught[b];return `<div class="phase"><b>${n}</b> <small>(${L.length} درس منجز)</small>${L.length?L.map(l=>`<label class="xl"><input type="checkbox" class="xk" data-k="${b}:${l.id}" ${XS.sel.has(b+':'+l.id)?'checked':''}> ${esc(l.t)}</label>`).join(''):'<div style="color:var(--mut);font-size:13px">لا دروس منجزة. حدّدها من تبويب «تقدّم الدروس».</div>'}</div>`;}).join('')}
+   <div class="row" style="margin-top:12px"><button class="btn" id="xg">✨ إنشاء</button></div></div>
+  <div id="xo"></div>
+  <div class="card"><h3>السجل (${hist.length})</h3>${hist.map(x=>`<div class="row sp" style="margin:8px 0"><div><b>${esc(x.title)}</b><br><small style="color:var(--mut)">${x.date} · ${x.ls.length} درس</small></div><div class="row"><button class="btn sm sec" data-hv="${x.id}">فتح</button><button class="btn sm sec" data-hp="${x.id}">🖨️</button><button class="btn sm sec" data-hk="${x.id}">🔑</button><button class="btn sm bad" data-hd="${x.id}">🗑</button></div></div>`).join('')||'<small style="color:var(--mut)">لا توجد امتحانات محفوظة.</small>'}</div>`;
+  const q=s=>$('#tb').querySelector(s),qa=s=>$('#tb').querySelectorAll(s);
+  q('#xt').onchange=e=>{XS.type=e.target.value;XS.title=XT[XS.type];XS.sel=null;tExam();};
+  q('#xti').oninput=e=>{XS.title=e.target.value;};
+  q('#xs').onchange=e=>{XS.style=e.target.value;};
+  qa('.xin').forEach(e=>e.onchange=()=>{XS.inc[e.dataset.c]=e.checked?1:0;});
+  qa('.xh').forEach(e=>e.oninput=()=>{H[e.dataset.k]=e.value;save();});
+  q('#xf').onchange=e=>{XS.from=e.target.value;XS.sel=null;tExam();};
+  q('#xe').onchange=e=>{XS.to=e.target.value;XS.sel=null;tExam();};
+  qa('.xk').forEach(e=>e.onchange=()=>{if(e.checked)XS.sel.add(e.dataset.k);else XS.sel.delete(e.dataset.k);});
+  q('#xg').onclick=()=>{EX=exBuild();renderOut();$('#xo').scrollIntoView();};
+  qa('[data-hv]').forEach(e=>e.onclick=()=>{EX=JSON.parse(JSON.stringify(D.exams.find(x=>x.id==e.dataset.hv)));renderOut();$('#xo').scrollIntoView();});
+  qa('[data-hp]').forEach(e=>e.onclick=()=>exPrint(D.exams.find(x=>x.id==e.dataset.hp),false));
+  qa('[data-hk]').forEach(e=>e.onclick=()=>exPrint(D.exams.find(x=>x.id==e.dataset.hk),true));
+  qa('[data-hd]').forEach(e=>e.onclick=()=>{if(confirm('حذف هذا الامتحان من السجل؟')){D.exams=D.exams.filter(x=>x.id!=e.dataset.hd);save();tExam();}});
+  renderOut();
+  }catch(err){$('#tb').innerHTML='<div class="card">حدث خطأ: '+esc(err.message)+'</div>';}
+}
+
 /* ---------- MORE ---------- */
 function vMore(){
   $('#ttl').textContent='المزيد';
